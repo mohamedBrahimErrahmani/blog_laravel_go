@@ -1,0 +1,38 @@
+services:
+    app:
+        build:
+            context: .
+            target: dev
+        ports:
+            - '8001:8000'
+            - '5173:5173'
+        volumes:
+            - .:/app
+            - go_mod_cache:/go/pkg/mod
+            - node_modules_cache:/app/node_modules
+        env_file:
+            - .env
+        depends_on:
+            postgres:
+                condition: service_healthy
+
+    postgres:
+        image: postgres:17-alpine
+        environment:
+            POSTGRES_USER: postgres
+            POSTGRES_PASSWORD: postgres
+            POSTGRES_DB: laravel
+        ports:
+            - '5432:5432'
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U postgres -d laravel']
+            interval: 5s
+            timeout: 5s
+            retries: 5
+
+volumes:
+    go_mod_cache:
+    node_modules_cache:
+    postgres_data:
