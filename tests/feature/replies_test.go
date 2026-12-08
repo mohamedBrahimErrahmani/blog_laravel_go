@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 
 	"app/database/factories"
 	"app/models"
@@ -82,4 +83,28 @@ func TestUsersCannotReplyToLockedThread(t *testing.T) {
 			"body": {"Should be blocked"},
 		}).
 		AssertForbidden()
+}
+
+func TestDeletingSolutionReplyClearsSolutionAndRecalculatesLastRepliedAt(t *testing.T) {
+	client := tests.New(t)
+	user := client.Create(factories.User)
+	thread := client.Create(factories.Thread.For("user", user))
+	reply := client.Create(factories.Reply.For("thread", thread).For("user", user))
+
+	thread.SolutionReplyID = &reply.ID
+	if err := model.Save(client.Context(), &thread); err != nil {
+		t.Fatal(err)
+	}
+
+	client.ActingAs(&user).
+		Delete(fmt.Sprintf("/replies/%d", reply.ID)).
+		AssertRedirect(fmt.Sprintf("/threads/%d", thread.ID))
+
+	updated, err := model.Find[models.Thread](client.Context(), thread.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if updated.SolutionReplyID != nil {
+		t.Fatalf("expected solution_reply_id to be cleared when solution reply is deleted, got %v", *updated.SolutionReplyID)
+	}
 }

@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go.laravel.com/db"
+	"go.laravel.com/model"
 	"go.laravel.com/webtest"
 
 	"app/database/factories"
@@ -60,6 +61,45 @@ func TestForumIndexRendersAndFiltersThreads(t *testing.T) {
 				p.Count("data", 1).
 					First("data", func(item *webtest.JSON) {
 						item.Equals("title", "Inertia v3 forms").Etc()
+					}).Etc()
+			}).Etc()
+		})
+
+	// Mark goThread as solved and vote on it to verify solved + top sorts.
+	voter := client.Create(factories.User)
+	vote := models.ThreadVote{ThreadID: goThread.ID, UserID: voter.ID}
+	if err := model.Create(client.Context(), &vote); err != nil {
+		t.Fatal(err)
+	}
+	reply, err := model.Query[models.Reply]().WhereEq("thread_id", goThread.ID).First(client.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	goThread.SolutionReplyID = &reply.ID
+	if err := model.Save(client.Context(), &goThread); err != nil {
+		t.Fatal(err)
+	}
+
+	client.Get("/?sort=solved").
+		AssertOK().
+		AssertInertia("Threads/Index").
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Scope("threads", func(p *webtest.JSON) {
+				p.Count("data", 1).
+					First("data", func(item *webtest.JSON) {
+						item.Equals("title", "Goroutines and channels").Etc()
+					}).Etc()
+			}).Etc()
+		})
+
+	client.Get("/?sort=top").
+		AssertOK().
+		AssertInertia("Threads/Index").
+		AssertInertiaMatches(func(props *webtest.JSON) {
+			props.Scope("threads", func(p *webtest.JSON) {
+				p.Count("data", 2).
+					First("data", func(item *webtest.JSON) {
+						item.Equals("title", "Goroutines and channels").Etc()
 					}).Etc()
 			}).Etc()
 		})

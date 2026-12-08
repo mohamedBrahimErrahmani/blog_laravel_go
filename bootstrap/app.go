@@ -7,6 +7,7 @@ import (
 	"go.laravel.com/db"
 	"go.laravel.com/db/postgres"
 	"go.laravel.com/inertia"
+	"go.laravel.com/model"
 	"go.laravel.com/web"
 
 	"app/commands"
@@ -55,11 +56,26 @@ func Options() laravel.Options {
 }
 
 func share(r *web.Request) (inertia.Props, error) {
+	user := models.CurrentUser(r)
+
+	var unreadNotificationsCount int
+	if user != nil {
+		count, err := model.Query[models.Notification]().
+			WhereEq("user_id", user.ID).
+			WhereNull("read_at").
+			Count(r)
+		if err != nil {
+			return nil, err
+		}
+		unreadNotificationsCount = count
+	}
+
 	return inertia.Props{
-		"name":   config.From(r).App.Name,
-		"status": r.Session().Get("status"),
+		"name":                     config.From(r).App.Name,
+		"status":                   r.Session().Get("status"),
+		"unreadNotificationsCount": unreadNotificationsCount,
 		"auth": map[string]any{
-			"user": models.CurrentUser(r),
+			"user": user,
 		},
 	}, nil
 }

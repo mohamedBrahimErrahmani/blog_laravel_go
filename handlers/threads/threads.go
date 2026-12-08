@@ -5,6 +5,7 @@ import (
 
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
+	"go.laravel.com/db"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
@@ -60,6 +61,13 @@ func Index(r *web.Request) *web.Response {
 	switch filters.Sort {
 	case "newest":
 		query = query.OrderByDesc("is_pinned").OrderByDesc("created_at").OrderByDesc("id")
+	case "top":
+		voteCount := db.Table("thread_votes").
+			SelectRaw("count(*)").
+			WhereColumn("thread_votes.thread_id", "=", "threads.id")
+		query = query.OrderByDesc("is_pinned").OrderBySubDesc(voteCount).OrderByDesc("last_replied_at").OrderByDesc("id")
+	case "solved":
+		query = query.WhereNotNull("solution_reply_id").OrderByDesc("is_pinned").OrderByDesc("last_replied_at").OrderByDesc("id")
 	case "unanswered":
 		query = query.DoesntHave("replies").OrderByDesc("is_pinned").OrderByDesc("created_at").OrderByDesc("id")
 	default:
@@ -132,6 +140,7 @@ func Show(r *web.Request) *web.Response {
 
 	replies, err := model.Related[models.Reply](&thread, "replies").
 		With("user").
+		WithCount("votes").
 		OrderBy("created_at").
 		OrderBy("id").
 		Paginate(r, r.Page(20))
@@ -140,6 +149,7 @@ func Show(r *web.Request) *web.Response {
 	}
 
 	hasVoted := false
+	votedReplyIDs := []int64{}
 	user := models.CurrentUser(r)
 	if user != nil {
 		hasVoted, err = model.Query[models.ThreadVote]().
@@ -149,12 +159,31 @@ func Show(r *web.Request) *web.Response {
 		if err != nil {
 			return web.Fail(err)
 		}
+
+		replyItems := replies.Items()
+		if len(replyItems) > 0 {
+			replyIDs := make([]int64, len(replyItems))
+			for i, rep := range replyItems {
+				replyIDs[i] = rep.ID
+			}
+			votedReplyIDs, err = model.Query[models.ReplyVote]().
+				WhereEq("user_id", user.ID).
+				WhereIn("reply_id", replyIDs).
+				Pluck[int64](r, "reply_id")
+			if err != nil {
+				return web.Fail(err)
+			}
+			if votedReplyIDs == nil {
+				votedReplyIDs = []int64{}
+			}
+		}
 	}
 
 	return inertia.Render("Threads/Show", inertia.Props{
-		"thread":   thread,
-		"replies":  replies.WithQueryString(),
-		"hasVoted": hasVoted,
+		"thread":        thread,
+		"replies":       replies.WithQueryString(),
+		"hasVoted":      hasVoted,
+		"votedReplyIDs": votedReplyIDs,
 		"can": map[string]bool{
 			"update":       can(r, user, models.UpdateThread(&thread)),
 			"delete":       can(r, user, models.DeleteThread(&thread)),

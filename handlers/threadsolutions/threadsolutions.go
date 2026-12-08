@@ -1,15 +1,19 @@
 package threadsolutions
 
 import (
+	"context"
 	"net/http"
 
 	"go.laravel.com/auth"
+	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/events"
 	"app/models"
 )
 
@@ -46,8 +50,20 @@ func Store(r *web.Request) *web.Response {
 		return web.Abort(http.StatusNotFound)
 	}
 
-	thread.SolutionReplyID = &reply.ID
-	if err := model.Save(r, &thread); err != nil {
+	actor := models.CurrentUser(r)
+	err = db.Transaction(r, func(ctx context.Context) error {
+		thread.SolutionReplyID = &reply.ID
+		if err := model.Save(ctx, &thread); err != nil {
+			return err
+		}
+
+		return event.Dispatch(ctx, events.SolutionMarked{
+			ThreadID: thread.ID,
+			ReplyID:  reply.ID,
+			ActorID:  actor.ID,
+		})
+	})
+	if err != nil {
 		return web.Fail(err)
 	}
 

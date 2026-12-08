@@ -1,16 +1,20 @@
 package replies
 
 import (
+	"context"
 	"net/http"
 
 	"go.laravel.com/auth"
 	"go.laravel.com/date"
+	"go.laravel.com/db"
+	"go.laravel.com/event"
 	"go.laravel.com/inertia"
 	"go.laravel.com/model"
 	"go.laravel.com/validation"
 	"go.laravel.com/validation/rule"
 	"go.laravel.com/web"
 
+	"app/events"
 	"app/models"
 )
 
@@ -40,17 +44,28 @@ func Store(r *web.Request) *web.Response {
 	}
 
 	user := models.CurrentUser(r)
-	reply := models.Reply{
-		ThreadID: thread.ID,
-		UserID:   user.ID,
-		Body:     form.Body,
-	}
-	if err := model.Create(r, &reply); err != nil {
-		return web.Fail(err)
-	}
+	err = db.Transaction(r, func(ctx context.Context) error {
+		reply := models.Reply{
+			ThreadID: thread.ID,
+			UserID:   user.ID,
+			Body:     form.Body,
+		}
+		if err := model.Create(ctx, &reply); err != nil {
+			return err
+		}
 
-	thread.LastRepliedAt = date.Now(r)
-	if err := model.Save(r, &thread); err != nil {
+		thread.LastRepliedAt = date.Now(ctx)
+		if err := model.Save(ctx, &thread); err != nil {
+			return err
+		}
+
+		return event.Dispatch(ctx, events.ReplyPosted{
+			ThreadID: thread.ID,
+			ReplyID:  reply.ID,
+			AuthorID: user.ID,
+		})
+	})
+	if err != nil {
 		return web.Fail(err)
 	}
 
@@ -95,7 +110,42 @@ func Destroy(r *web.Request) *web.Response {
 	}
 
 	threadID := reply.ThreadID
-	if err := model.Delete(r, &reply); err != nil {
+	replyID := reply.ID
+
+	err = db.Transaction(r, func(ctx context.Context) error {
+		if err := model.Delete(ctx, &reply); err != nil {
+			return err
+		}
+
+		thread, err := model.Find[models.Thread](ctx, threadID)
+		if db.IsNotFound(err) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+
+		if thread.SolutionReplyID != nil && *thread.SolutionReplyID == replyID {
+			thread.SolutionReplyID = nil
+		}
+
+		latest, err := model.Query[models.Reply]().
+			WhereEq("thread_id", thread.ID).
+			OrderByDesc("created_at").
+			OrderByDesc("id").
+			First(ctx)
+		if err != nil {
+			if !db.IsNotFound(err) {
+				return err
+			}
+			thread.LastRepliedAt = thread.CreatedAt
+		} else {
+			thread.LastRepliedAt = latest.CreatedAt
+		}
+
+		return model.Save(ctx, &thread)
+	})
+	if err != nil {
 		return web.Fail(err)
 	}
 

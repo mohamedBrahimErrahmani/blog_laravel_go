@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../js';
 
 @source not '../../storage';
@@ -11,4 +13,20 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+.forum-ambient-bg {
+    background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(99, 102, 241, 0.1), transparent 70%),
+        radial-gradient(ellipse 50% 35% at 85% 0%, rgba(16, 185, 129, 0.06), transparent 65%);
+}
+
+.dark .forum-ambient-bg {
+    background-image:
+        radial-gradient(ellipse 80% 45% at 50% -10%, rgba(99, 102, 241, 0.16), transparent 70%),
+        radial-gradient(ellipse 50% 35% at 85% 0%, rgba(16, 185, 129, 0.08), transparent 65%);
 }

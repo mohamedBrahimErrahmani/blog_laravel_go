@@ -1,5 +1,7 @@
 import { Form, Head, Link } from '@inertiajs/react';
 
+import { IconArrowLeft } from '@/components/Icons';
+import { MarkdownEditor } from '@/components/MarkdownEditor';
 import { ForumLayout } from '@/layouts/ForumLayout';
 import type { Category } from '@/types/forum';
 
@@ -12,18 +14,21 @@ export default function Create({ categories }: Props) {
         <ForumLayout>
             <Head title="New Thread" />
 
-            <div className="mx-auto max-w-2xl">
+            <div className="mx-auto max-w-3xl">
                 <Link
                     href="/"
-                    className="text-sm font-medium text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-500 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
                 >
-                    &larr; Back to discussions
+                    <IconArrowLeft className="size-4" />
+                    <span>Back to discussions</span>
                 </Link>
 
-                <div className="mt-4 rounded-2xl border border-zinc-200 bg-white p-8 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-                    <h1 className="text-xl font-semibold tracking-tight">Start a new discussion</h1>
+                <div className="mt-4 rounded-3xl border border-zinc-200/80 bg-white p-6 shadow-xs sm:p-8 dark:border-zinc-800/80 dark:bg-zinc-900/95">
+                    <h1 className="font-serif text-3xl tracking-tight text-zinc-900 dark:text-zinc-50">
+                        Start a new discussion
+                    </h1>
                     <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                        Choose a category, write a clear title, and share the details.
+                        Choose a topic, write a clear title, and format code snippets with Markdown.
                     </p>
 
                     <Form action="/threads" method="post" className="mt-6 space-y-5">
@@ -80,21 +85,18 @@ export default function Create({ categories }: Props) {
                                 <div>
                                     <label
                                         htmlFor="body"
-                                        className="block text-sm font-medium text-zinc-700 dark:text-zinc-300"
+                                        className="mb-1.5 block text-sm font-medium text-zinc-700 dark:text-zinc-300"
                                     >
                                         Body
                                     </label>
-                                    <textarea
+                                    <MarkdownEditor
                                         id="body"
                                         name="body"
                                         rows={8}
                                         required
-                                        placeholder="Provide context, code snippets, or questions..."
-                                        className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm shadow-xs focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:outline-none dark:border-zinc-700 dark:bg-zinc-950"
+                                        placeholder="Provide context, code snippets (```go ... ```), or questions..."
+                                        error={errors.body}
                                     />
-                                    {errors.body && (
-                                        <p className="mt-1 text-xs text-rose-600 dark:text-rose-400">{errors.body}</p>
-                                    )}
                                 </div>
 
                                 <div className="flex items-center justify-end gap-3 pt-2">
@@ -107,7 +109,7 @@ export default function Create({ categories }: Props) {
                                     <button
                                         type="submit"
                                         disabled={processing}
-                                        className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-500 disabled:opacity-50"
+                                        className="rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 transition hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
                                     >
                                         {processing ? 'Publishing...' : 'Publish Thread'}
                                     </button>

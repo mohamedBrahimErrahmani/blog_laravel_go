@@ -4,6 +4,8 @@ export interface User {
     email: string;
     is_admin: boolean;
     created_at: string;
+    threads_count?: number;
+    replies_count?: number;
 }
 
 export interface Category {
@@ -41,6 +43,22 @@ export interface Reply {
     created_at: string;
     updated_at: string;
     user?: User;
+    thread?: Thread;
+    votes_count?: number;
+}
+
+export interface NotificationItem {
+    id: number;
+    user_id: number;
+    actor_id: number;
+    thread_id: number;
+    reply_id: number | null;
+    kind: 'reply_posted' | 'solution_marked';
+    message: string;
+    read_at: string | null;
+    created_at: string;
+    actor?: User;
+    thread?: Thread;
 }
 
 export interface PaginationLink {
@@ -62,6 +80,7 @@ export interface Paginator<T> {
 export interface SharedProps {
     name: string;
     status?: string | null;
+    unreadNotificationsCount?: number;
     auth: {
         user: User | null;
     };

@@ -7,10 +7,15 @@ export default function Register() {
         <ForumLayout>
             <Head title="Sign up" />
 
-            <div className="mx-auto max-w-md rounded-2xl border border-zinc-200 bg-white p-8 shadow-xs dark:border-zinc-800 dark:bg-zinc-900">
-                <h1 className="text-xl font-semibold tracking-tight">Create an account</h1>
+            <div className="mx-auto mt-6 max-w-md rounded-3xl border border-zinc-200/80 bg-white p-8 shadow-sm dark:border-zinc-800/80 dark:bg-zinc-900/95">
+                <div className="flex size-10 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 text-base font-bold text-white shadow-sm shadow-indigo-600/25">
+                    F
+                </div>
+                <h1 className="mt-4 font-serif text-3xl tracking-tight text-zinc-900 dark:text-zinc-50">
+                    Create an account
+                </h1>
                 <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                    Join the community to start threads and reply to discussions.
+                    Join the community to start threads, share Markdown code, and earn accepted solutions.
                 </p>
 
                 <Form action="/register" method="post" className="mt-6 space-y-4">
@@ -97,7 +102,7 @@ export default function Register() {
                             <button
                                 type="submit"
                                 disabled={processing}
-                                className="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-500 disabled:opacity-50"
+                                className="w-full rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm shadow-indigo-600/20 transition hover:from-indigo-500 hover:to-violet-500 disabled:opacity-50"
                             >
                                 {processing ? 'Creating account...' : 'Sign up'}
                             </button>

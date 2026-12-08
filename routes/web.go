@@ -9,18 +9,23 @@ import (
 	"go.laravel.com/web"
 
 	"app/handlers/lockedthreads"
+	"app/handlers/notifications"
 	"app/handlers/pinnedthreads"
+	"app/handlers/readnotifications"
 	"app/handlers/registrations"
 	"app/handlers/replies"
+	"app/handlers/replyvotes"
 	"app/handlers/sessions"
 	"app/handlers/threads"
 	"app/handlers/threadsolutions"
 	"app/handlers/threadvotes"
+	"app/handlers/users"
 )
 
 func Web(route *routing.Router, cfg *config.Config) {
 	route.Get("/", threads.Index).Name("home")
 	route.Get("/threads", threads.Index).Name("threads.index")
+	route.Get("/users/{user}", users.Show).Name("users.show")
 
 	route.Middleware(auth.RedirectIfAuthenticated{}).Group(func(route *routing.Router) {
 		route.Get("/login", sessions.Create).Name("login")
@@ -41,6 +46,8 @@ func Web(route *routing.Router, cfg *config.Config) {
 		route.Post("/threads/{thread}/replies", replies.Store).Name("replies.store")
 		route.Patch("/replies/{reply}", replies.Update).Name("replies.update")
 		route.Delete("/replies/{reply}", replies.Destroy).Name("replies.destroy")
+		route.Post("/replies/{reply}/vote", replyvotes.Store).Name("replies.vote")
+		route.Delete("/replies/{reply}/vote", replyvotes.Destroy).Name("replies.vote.destroy")
 
 		route.Post("/threads/{thread}/lock", lockedthreads.Store).Name("threads.lock")
 		route.Delete("/threads/{thread}/lock", lockedthreads.Destroy).Name("threads.unlock")
@@ -53,6 +60,10 @@ func Web(route *routing.Router, cfg *config.Config) {
 
 		route.Post("/threads/{thread}/vote", threadvotes.Store).Name("threads.vote")
 		route.Delete("/threads/{thread}/vote", threadvotes.Destroy).Name("threads.vote.destroy")
+
+		route.Get("/notifications", notifications.Index).Name("notifications.index")
+		route.Patch("/notifications/{notification}", notifications.Update).Name("notifications.update")
+		route.Post("/notifications/read-all", readnotifications.Store).Name("notifications.readAll")
 	})
 
 	route.Get("/threads/{thread}", threads.Show).Name("threads.show")
